@@ -178,6 +178,18 @@ uv run main.py --platform xhs --lt qrcode --type detail
 uv run main.py --help
 ```
 
+### Windows 创作者主页采集
+
+完成上方的依赖安装和浏览器配置后，在 Chrome 中登录对应平台。打开对应的 `.ps1` 文件，在顶部修改 `$CreatorUrl`（小红书、抖音）或 `$CreatorId`（微博），并将 `$DataRoot` 改为保存目录。保存文件后，在项目根目录的 PowerShell 中执行对应脚本。
+
+```powershell
+.\run_xhs_creator.ps1
+.\run_douyin_creator.ps1
+.\run_weibo_creator.ps1
+```
+
+小红书链接中的 `xsec_token` 和 `xsec_source` 参数尽量保留。抖音也支持直接填写 `sec_user_id`，微博填写主页中的数字用户 ID。相对保存路径以项目根目录为基准。脚本默认下载媒体、关闭评论采集，结构化数据格式沿用 `config/base_config.py` 中的 `SAVE_DATA_OPTION`。
+
 <details>
 <summary>📥 <strong>媒体下载（封面 / 视频 / 图文图片）</strong></summary>
 
