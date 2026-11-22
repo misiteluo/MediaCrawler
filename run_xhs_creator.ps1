@@ -1,6 +1,7 @@
 ﻿# 在这里修改创作者和保存目录。
 # 填写完整主页链接，尽量保留 xsec_token 和 xsec_source。
 $CreatorUrl = 'https://www.xiaohongshu.com/user/profile/示例用户ID?xsec_token=示例TOKEN&xsec_source=pc_search'
+
 $DataRoot = 'data/xhs/创作者名称'
 
 $ErrorActionPreference = 'Stop'

@@ -29,6 +29,7 @@ set -euo pipefail
 # 创作者模式会持续翻页，直到没有更多当前账号可访问的公开作品。
 
 CREATOR_URL="https://www.douyin.com/user/示例SEC_USER_ID"
+
 CREATOR_DATA_ROOT="data/douyin/创作者名称"
 
 uv run main.py \

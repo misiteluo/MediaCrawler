@@ -1,7 +1,8 @@
 ﻿# 在这里修改创作者和保存目录。
 # 例如主页为 https://weibo.com/u/5756404150，用户 ID 就是 5756404150。
-$CreatorId = '3932588380'
-$DataRoot = 'data/weibo/刘浩存'
+$CreatorId = '示例微博数字用户ID'
+
+$DataRoot = 'data/weibo/创作者名称'
 
 $ErrorActionPreference = 'Stop'
 

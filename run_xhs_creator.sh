@@ -29,6 +29,7 @@ set -euo pipefail
 # 当创作者主页没有更多可访问的公开笔记时，程序会自动停止。
 
 CREATOR_URL="https://www.xiaohongshu.com/user/profile/示例用户ID?xsec_token=示例TOKEN&xsec_source=pc_search"
+
 CREATOR_DATA_ROOT="data/xhs/创作者名称"
 
 uv run main.py \

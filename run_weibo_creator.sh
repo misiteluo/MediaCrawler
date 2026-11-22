@@ -32,6 +32,7 @@ set -euo pipefail
 # 创作者模式会持续翻页，直到没有更多当前账号可访问的公开微博。
 
 WEIBO_CREATOR_ID="示例微博数字用户ID"
+
 WEIBO_DATA_ROOT="data/weibo/创作者名称"
 
 uv run main.py \

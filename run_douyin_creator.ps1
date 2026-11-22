@@ -1,6 +1,7 @@
 ﻿# 在这里修改创作者和保存目录。
 # 填写完整主页链接或 sec_user_id。
 $CreatorUrl = 'https://www.douyin.com/user/示例SEC_USER_ID'
+
 $DataRoot = 'data/douyin/创作者名称'
 
 $ErrorActionPreference = 'Stop'
