@@ -308,6 +308,14 @@ async def parse_cmd(argv: Optional[Sequence[str]] = None):
                 rich_help_panel="Storage Configuration",
             ),
         ] = config.SAVE_DATA_PATH,
+        creator_output_layout: Annotated[
+            bool,
+            typer.Option(
+                "--creator_output_layout",
+                help="Store creator media and JSON directly under the specified output directory",
+                rich_help_panel="Storage Configuration",
+            ),
+        ] = False,
         enable_ip_proxy: Annotated[
             str,
             typer.Option(
@@ -372,6 +380,9 @@ async def parse_cmd(argv: Optional[Sequence[str]] = None):
         config.CRAWLER_MAX_NOTES_COUNT = crawler_max_notes_count
         config.MAX_CONCURRENCY_NUM = max_concurrency_num
         config.SAVE_DATA_PATH = save_data_path
+        config.CREATOR_OUTPUT_LAYOUT = (
+            creator_output_layout and crawler_type == CrawlerTypeEnum.CREATOR and bool(save_data_path)
+        )
         config.ENABLE_IP_PROXY = enable_ip_proxy_value
         config.IP_PROXY_POOL_COUNT = ip_proxy_pool_count
         config.IP_PROXY_PROVIDER_NAME = ip_proxy_provider_name

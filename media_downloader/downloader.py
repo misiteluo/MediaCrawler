@@ -34,6 +34,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import random
@@ -51,9 +52,9 @@ from tools.httpx_util import make_async_client
 from .ffmpeg import merge_audio_video
 from .paths import (
     ALLOWED_EXTENSIONS,
+    MAX_COMPONENT_LENGTH,
     build_file_path,
     build_media_dir,
-    build_media_path,
     ensure_within,
     guess_extension,
     redact_url,
@@ -227,13 +228,27 @@ class MediaDownloader:
         ext = extension or item.extension or guess_extension(
             item.url, default=FALLBACK_EXTENSIONS.get(item.media_type, ".bin")
         )
-        return build_media_path(self.base_dir, self.platform, item.content_id, item.stem, ext)
+        directory, stem = self._media_location(item)
+        return build_file_path(directory, stem, ext)
+
+    def _media_location(self, item: MediaItem) -> tuple[Path, str]:
+        import config
+
+        directory = build_media_dir(self.base_dir, self.platform, item.content_id)
+        if not config.CREATOR_OUTPUT_LAYOUT:
+            return directory, item.stem
+
+        stem = f"{directory.name}_{sanitize_component(item.stem, 'media')}"
+        if len(stem) > MAX_COMPONENT_LENGTH:
+            digest = hashlib.sha256(stem.encode()).hexdigest()[:16]
+            stem = f"{stem[:MAX_COMPONENT_LENGTH - len(digest) - 1]}_{digest}"
+        return self.base_dir / f"{item.media_type.value}s", stem
 
     # ------------------------------------------------------------------ 内部实现
 
     def _find_existing(self, item: MediaItem) -> Optional[Path]:
         """查找已下载完成的同名文件（0 字节视为损坏，重新下载）"""
-        directory = build_media_dir(self.base_dir, self.platform, item.content_id)
+        directory, stem = self._media_location(item)
         if not directory.is_dir():
             return None
 
@@ -243,7 +258,7 @@ class MediaDownloader:
                 return candidate
             return None
 
-        for candidate in sorted(directory.glob(f"{item.stem}.*")):
+        for candidate in sorted(directory.glob(f"{stem}.*")):
             if candidate.suffix.lower() not in ALLOWED_EXTENSIONS:
                 continue
             if candidate.is_file() and candidate.stat().st_size > 0:
@@ -251,14 +266,14 @@ class MediaDownloader:
         return None
 
     async def _download_item(self, client: httpx.AsyncClient, item: MediaItem) -> Optional[Path]:
-        directory = build_media_dir(self.base_dir, self.platform, item.content_id)
+        directory, stem = self._media_location(item)
         directory.mkdir(parents=True, exist_ok=True)
 
         if item.is_dash:
             return await self._download_dash(client, item, directory)
 
         return await self._download_single(
-            client, item, directory, item.url, item.backup_urls, item.stem, item.extension
+            client, item, directory, item.url, item.backup_urls, stem, item.extension
         )
 
     async def _download_single(
