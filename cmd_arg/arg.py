@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import sys
 import re
+from datetime import date
 from enum import Enum
 from types import SimpleNamespace
 from typing import Iterable, Optional, Sequence, Type, TypeVar
@@ -151,6 +152,18 @@ def _normalize_tieba_creator_url(value: str) -> str:
     return f"https://tieba.baidu.com/home/main?id={value}"
 
 
+def _parse_creator_date(value: str, option: str) -> Optional[date]:
+    if not value:
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() == value:
+            return parsed
+    except ValueError:
+        pass
+    raise typer.BadParameter("请输入有效日期，格式为 YYYY-MM-DD。", param_hint=option)
+
+
 async def parse_cmd(argv: Optional[Sequence[str]] = None):
     """Parse command line arguments using Typer."""
 
@@ -276,6 +289,22 @@ async def parse_cmd(argv: Optional[Sequence[str]] = None):
                 rich_help_panel="Basic Configuration",
             ),
         ] = "",
+        creator_start_date: Annotated[
+            str,
+            typer.Option(
+                "--creator_start_date",
+                help="Douyin creator publish date from YYYY-MM-DD (inclusive, Beijing time)",
+                rich_help_panel="Basic Configuration",
+            ),
+        ] = "",
+        creator_end_date: Annotated[
+            str,
+            typer.Option(
+                "--creator_end_date",
+                help="Douyin creator publish date through YYYY-MM-DD (inclusive, Beijing time)",
+                rich_help_panel="Basic Configuration",
+            ),
+        ] = "",
         max_comments_count_singlenotes: Annotated[
             int,
             typer.Option(
@@ -352,6 +381,19 @@ async def parse_cmd(argv: Optional[Sequence[str]] = None):
     ) -> SimpleNamespace:
         """MediaCrawler 命令行入口"""
 
+        try:
+            from_date = _parse_creator_date(creator_start_date, "--creator_start_date")
+            to_date = _parse_creator_date(creator_end_date, "--creator_end_date")
+            if (from_date or to_date) and (
+                platform != PlatformEnum.DOUYIN or crawler_type != CrawlerTypeEnum.CREATOR
+            ):
+                raise typer.BadParameter("作品起止日期仅适用于 --platform dy --type creator。")
+            if from_date and to_date and from_date > to_date:
+                raise typer.BadParameter("结束日期必须等于或晚于开始日期。", param_hint="--creator_end_date")
+        except typer.BadParameter as exc:
+            typer.secho(exc.format_message(), fg=typer.colors.RED, err=True)
+            raise typer.Exit(2) from exc
+
         enable_comment = _to_bool(get_comment)
         enable_sub_comment = _to_bool(get_sub_comment)
         enable_media = _to_bool(get_media)
@@ -367,6 +409,7 @@ async def parse_cmd(argv: Optional[Sequence[str]] = None):
         config.PLATFORM = platform.value
         config.LOGIN_TYPE = lt.value
         config.CRAWLER_TYPE = crawler_type.value
+        config.DY_CREATOR_DATE_RANGE = (from_date, to_date)
         config.START_PAGE = start
         config.KEYWORDS = keywords
         config.ENABLE_GET_COMMENTS = enable_comment

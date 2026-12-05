@@ -21,11 +21,20 @@ set -euo pipefail
 # - CDP_CONNECT_EXISTING：True 连接已开启远程调试的 Chrome。
 # - CDP_DEBUG_PORT：Chrome 远程调试端口，默认 9222。
 #
-# 创作者模式会持续翻页，直到没有更多当前账号可访问的公开作品。
+# 创作者模式会持续翻页，按下方日期范围保存作品和下载媒体。
 
 CREATOR_URL="https://www.douyin.com/user/示例SEC_USER_ID"
 
 CREATOR_NAME="创作者名称"
+
+# 按作品的北京时间发布日期筛选。日期格式为 YYYY-MM-DD。
+# 只填 START_DATE：下载从这一天起发布的作品，含当天。
+# 只填 END_DATE：下载截至这一天发布的作品，含当天。
+# 两项都填：下载起止日期之间发布的作品，含首尾两天。填同一天时只下载当天的作品。
+# 两项都留空：下载该创作者所有可访问的作品。
+START_DATE=""
+
+END_DATE=""
 
 CREATOR_DATA_ROOT="data/douyin/$CREATOR_NAME"
 
@@ -36,6 +45,8 @@ uv run main.py \
   --lt qrcode \
   --type creator \
   --creator_id "$CREATOR_URL" \
+  --creator_start_date="$START_DATE" \
+  --creator_end_date="$END_DATE" \
   --save_data_path "$CREATOR_DATA_ROOT" \
   --creator_output_layout \
   --save_data_option json \

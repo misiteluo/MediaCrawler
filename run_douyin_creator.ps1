@@ -4,6 +4,15 @@ $CreatorUrl = 'https://www.douyin.com/user/示例SEC_USER_ID'
 
 $CreatorName = '创作者名称'
 
+# 按作品的北京时间发布日期筛选。日期格式为 YYYY-MM-DD。
+# 只填 $StartDate：下载从这一天起发布的作品，含当天。
+# 只填 $EndDate：下载截至这一天发布的作品，含当天。
+# 两项都填：下载起止日期之间发布的作品，含首尾两天。填同一天时只下载当天的作品。
+# 两项都留空：下载该创作者所有可访问的作品。
+$StartDate = ''
+
+$EndDate = ''
+
 $DataRoot = "data/douyin/$CreatorName"
 
 $ErrorActionPreference = 'Stop'
@@ -23,6 +32,8 @@ try {
         '--lt', 'qrcode'
         '--type', 'creator'
         '--creator_id', $CreatorUrl
+        "--creator_start_date=$StartDate"
+        "--creator_end_date=$EndDate"
         '--save_data_path', $DataRoot
         '--creator_output_layout'
         '--save_data_option', 'json'

@@ -21,6 +21,8 @@ import asyncio
 import os
 import random
 from asyncio import Task
+from datetime import datetime, timedelta, timezone
+from functools import partial
 from typing import Any, Dict, List, Optional, Tuple
 
 from playwright.async_api import (
@@ -46,6 +48,9 @@ from .exception import DataFetchError
 from .field import PublishTimeType
 from .help import parse_video_info_from_url, parse_creator_info_from_url
 from .login import DouYinLogin
+
+
+BEIJING_TIME = timezone(timedelta(hours=8))
 
 
 class DouYinCrawler(AbstractCrawler):
@@ -290,13 +295,20 @@ class DouYinCrawler(AbstractCrawler):
             if creator_info:
                 await douyin_store.save_creator(user_id, creator=creator_info)
 
-            # Get all video information of the creator
-            all_video_list = await self.dy_client.get_all_user_aweme_posts(sec_user_id=user_id, callback=self.fetch_creator_video_detail)
-
-            video_ids = [video_item.get("aweme_id") for video_item in all_video_list]
+            if any(config.DY_CREATOR_DATE_RANGE):
+                video_ids = []
+                callback = partial(self.fetch_creator_video_detail, matching_ids=video_ids)
+                await self.dy_client.get_all_user_aweme_posts(sec_user_id=user_id, callback=callback)
+            else:
+                all_video_list = await self.dy_client.get_all_user_aweme_posts(
+                    sec_user_id=user_id, callback=self.fetch_creator_video_detail
+                )
+                video_ids = [video_item.get("aweme_id") for video_item in all_video_list]
             await self.batch_get_note_comments(video_ids)
 
-    async def fetch_creator_video_detail(self, video_list: List[Dict]):
+    async def fetch_creator_video_detail(
+        self, video_list: List[Dict], matching_ids: Optional[List[str]] = None
+    ):
         """
         Concurrently obtain the specified post list and save the data
         """
@@ -304,10 +316,24 @@ class DouYinCrawler(AbstractCrawler):
         task_list = [self.get_aweme_detail(post_item.get("aweme_id"), semaphore) for post_item in video_list]
 
         note_details = await asyncio.gather(*task_list)
+        from_date, to_date = config.DY_CREATOR_DATE_RANGE
         for aweme_item in note_details:
-            if aweme_item is not None:
-                await douyin_store.update_douyin_aweme(aweme_item=aweme_item)
-                await self.download_media(aweme_item=aweme_item)
+            if aweme_item is None:
+                continue
+            if matching_ids is not None:
+                try:
+                    timestamp = int(aweme_item["create_time"])
+                    if timestamp <= 0:
+                        raise ValueError("Invalid publish timestamp")
+                    publish_date = datetime.fromtimestamp(timestamp, BEIJING_TIME).date()
+                except (KeyError, TypeError, ValueError, OverflowError, OSError):
+                    utils.logger.warning("跳过发布时间无效的抖音作品 %s", aweme_item.get("aweme_id"))
+                    continue
+                if (from_date and publish_date < from_date) or (to_date and publish_date > to_date):
+                    continue
+                matching_ids.append(aweme_item["aweme_id"])
+            await douyin_store.update_douyin_aweme(aweme_item=aweme_item)
+            await self.download_media(aweme_item=aweme_item)
 
     async def create_douyin_client(self, httpx_proxy: Optional[str]) -> DouYinClient:
         """Create douyin client"""

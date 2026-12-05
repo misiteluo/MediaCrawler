@@ -19,6 +19,7 @@
 
 # Douyin platform configuration
 PUBLISH_TIME_TYPE = 0
+DY_CREATOR_DATE_RANGE = (None, None)
 
 # Specify DY video URL list (supports multiple formats)
 # Supported formats:
